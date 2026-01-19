@@ -3,11 +3,10 @@
 .sliding-panel-trigger {
     position: fixed;
     right: 0;
-    top: 70%;
-    transform: rotate(90deg);
+    top: 50%;
+    transform: rotate(-90deg) translateX(50%);
+    transform-origin: right center;
     z-index: 999;
-    margin-right: -100px;
-
 }
 
 .sliding-panel-button {
@@ -225,7 +224,7 @@
 @media (max-width: 640px) {
 
     .sliding-panel-trigger{
-        margin-right: -90px;
+        /* No margin-right needed - transform-origin handles positioning */
     }
    
     .sliding-panel {
