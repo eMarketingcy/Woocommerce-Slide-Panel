@@ -3,7 +3,7 @@
  * Plugin Name: WooCommerce Sliding Panel
  * Plugin URI: https://yourwebsite.com
  * Description: A customizable sliding panel that displays WooCommerce category buttons on the frontend
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Your Name
  * License: GPL v2 or later
  * Text Domain: sliding-panel
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('SLIDING_PANEL_VERSION', '1.0.1'); // Updated version
+define('SLIDING_PANEL_VERSION', '1.0.2'); // Updated version
 define('SLIDING_PANEL_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('SLIDING_PANEL_PLUGIN_PATH', plugin_dir_path(__FILE__));
 
