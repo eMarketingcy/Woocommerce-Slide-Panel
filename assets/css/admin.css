@@ -1,0 +1,131 @@
+/* Admin Panel Styles */
+
+.sliding-panel-admin {
+    max-width: 800px;
+}
+
+.button-row {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.button-row .form-table {
+    margin-bottom: 0;
+}
+
+.button-row .form-table th {
+    width: 200px;
+    padding: 10px 0;
+}
+
+.button-row .form-table td {
+    padding: 10px 0;
+}
+
+.remove-button {
+    color: #a00;
+    border-color: #a00;
+}
+
+.remove-button:hover {
+    background: #a00;
+    color: white;
+}
+
+.save-status {
+    margin-left: 10px;
+    font-weight: bold;
+}
+
+.save-status.success {
+    color: #46b450;
+}
+
+.save-status.error {
+    color: #dc3232;
+}
+
+.preview-section {
+    background: #fff;
+    border: 1px solid #ccd0d4;
+    border-radius: 4px;
+    padding: 20px;
+    margin-top: 30px;
+}
+
+.preview-section h2 {
+    margin-top: 0;
+}
+
+.category-select {
+    min-width: 300px;
+}
+
+#add-button {
+    margin-top: 10px;
+}
+
+.button-row hr {
+    margin: 20px 0 0 0;
+    border: none;
+    border-top: 1px solid #ddd;
+}
+
+/* Loading states */
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #3498db;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-left: 10px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Form validation */
+.error-field {
+    border-color: #dc3232 !important;
+    box-shadow: 0 0 2px rgba(220, 50, 50, 0.8);
+}
+
+.error-message {
+    color: #dc3232;
+    font-size: 12px;
+    margin-top: 5px;
+    display: block;
+}
+
+/* Responsive admin */
+@media (max-width: 782px) {
+    .sliding-panel-admin .form-table th,
+    .sliding-panel-admin .form-table td {
+        display: block;
+        width: 100%;
+        padding: 10px 0;
+    }
+    
+    .sliding-panel-admin .form-table th {
+        border-bottom: none;
+        padding-bottom: 5px;
+    }
+    
+    .category-select {
+        min-width: 100%;
+        width: 100%;
+    }
+}
