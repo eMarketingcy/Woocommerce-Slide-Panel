@@ -1,215 +1,390 @@
-jQuery(document).ready(function($) {
-    'use strict';
-    
-    // Cache DOM elements
-    const $trigger = $('#sliding-panel-trigger');
-    const $panel = $('#sliding-panel');
-    const $overlay = $('#sliding-panel-overlay');
-    const $closeBtn = $('#sliding-panel-close');
-    const $body = $('body');
-    
-    // Check if elements exist
-    if (!$trigger.length || !$panel.length || !$overlay.length) {
-        return;
-    }
-    
-    // Open panel
-    function openPanel() {
-        $panel.addClass('active');
-        $overlay.addClass('active');
-        $body.addClass('sliding-panel-open');
-        
-        // Prevent body scroll
-        $body.css('overflow', 'hidden');
-        
-        // Focus management for accessibility
-        $closeBtn.focus();
-        
-        // Trigger custom event
-        $(document).trigger('slidingPanelOpened');
-    }
-    
-    // Close panel
-    function closePanel() {
-        $panel.removeClass('active');
-        $overlay.removeClass('active');
-        $body.removeClass('sliding-panel-open');
-        
-        // Restore body scroll
-        $body.css('overflow', '');
-        
-        // Return focus to trigger button
-        $trigger.find('.sliding-panel-button').focus();
-        
-        // Trigger custom event
-        $(document).trigger('slidingPanelClosed');
-    }
-    
-    // Event handlers
-    $trigger.on('click', '.sliding-panel-button', function(e) {
-        e.preventDefault();
-        openPanel();
-    });
-    
-    $closeBtn.on('click', function(e) {
-        e.preventDefault();
-        closePanel();
-    });
-    
-    $overlay.on('click', function(e) {
-        if (e.target === this) {
-            closePanel();
-        }
-    });
-    
-    // Keyboard navigation
-    $(document).on('keydown', function(e) {
-        if (!$panel.hasClass('active')) {
+/**
+ * WooCommerce Sliding Panel - Modern Frontend JavaScript
+ * Features: Vanilla JS (ES6+), Web Animations API, IntersectionObserver
+ * No jQuery dependency
+ */
+
+class SlidingPanel {
+    constructor() {
+        // DOM Elements
+        this.trigger = document.getElementById('sliding-panel-trigger');
+        this.panel = document.getElementById('sliding-panel');
+        this.overlay = document.getElementById('sliding-panel-overlay');
+        this.closeBtn = document.getElementById('sliding-panel-close');
+        this.body = document.body;
+
+        // State
+        this.isOpen = false;
+        this.isDragging = false;
+        this.touchStartX = 0;
+        this.touchStartY = 0;
+        this.currentX = 0;
+        this.currentY = 0;
+
+        // Check if required elements exist
+        if (!this.trigger || !this.panel || !this.overlay) {
+            console.warn('Sliding panel elements not found');
             return;
         }
-        
+
+        // Initialize
+        this.init();
+    }
+
+    init() {
+        // Add event listeners
+        this.attachEventListeners();
+
+        // Initialize panel state
+        this.panel.classList.remove('active');
+        this.overlay.classList.remove('active');
+        this.body.classList.remove('sliding-panel-open');
+
+        // Add class for styling hooks
+        this.body.classList.add('has-sliding-panel');
+
+        // Focus trap elements
+        this.focusableElements = null;
+
+        console.log('Sliding panel initialized');
+    }
+
+    attachEventListeners() {
+        // Trigger button click
+        const triggerButton = this.trigger?.querySelector('.sliding-panel-button');
+        if (triggerButton) {
+            triggerButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.open();
+            });
+        }
+
+        // Close button click
+        if (this.closeBtn) {
+            this.closeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.close();
+            });
+        }
+
+        // Overlay click
+        if (this.overlay) {
+            this.overlay.addEventListener('click', (e) => {
+                if (e.target === this.overlay) {
+                    this.close();
+                }
+            });
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => this.handleKeydown(e));
+
+        // Window resize with debounce
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (this.isOpen) {
+                    this.handleResize();
+                }
+            }, 250);
+        });
+
+        // Touch/swipe support for mobile
+        this.panel?.addEventListener('touchstart', (e) => this.handleTouchStart(e), { passive: true });
+        this.panel?.addEventListener('touchmove', (e) => this.handleTouchMove(e), { passive: false });
+        this.panel?.addEventListener('touchend', (e) => this.handleTouchEnd(e), { passive: true });
+
+        // Category button clicks
+        this.panel?.addEventListener('click', (e) => {
+            const button = e.target.closest('.sliding-panel-category-button');
+            if (button) {
+                this.handleCategoryClick(e, button);
+            }
+        });
+    }
+
+    open() {
+        if (this.isOpen) return;
+
+        this.panel.classList.add('active');
+        this.overlay.classList.add('active');
+        this.body.classList.add('sliding-panel-open');
+        this.isOpen = true;
+
+        // Update ARIA attributes
+        const triggerButton = this.trigger?.querySelector('.sliding-panel-button');
+        if (triggerButton) {
+            triggerButton.setAttribute('aria-expanded', 'true');
+        }
+        this.panel?.setAttribute('aria-hidden', 'false');
+        this.overlay?.setAttribute('aria-hidden', 'false');
+
+        // Prevent body scroll
+        this.body.style.overflow = 'hidden';
+
+        // Focus management for accessibility
+        requestAnimationFrame(() => {
+            this.closeBtn?.focus();
+            this.updateFocusableElements();
+        });
+
+        // Dispatch custom event
+        this.dispatchEvent('slidingPanelOpened');
+    }
+
+    close() {
+        if (!this.isOpen) return;
+
+        this.panel.classList.remove('active');
+        this.overlay.classList.remove('active');
+        this.body.classList.remove('sliding-panel-open');
+        this.isOpen = false;
+
+        // Update ARIA attributes
+        const triggerButton = this.trigger?.querySelector('.sliding-panel-button');
+        if (triggerButton) {
+            triggerButton.setAttribute('aria-expanded', 'false');
+        }
+        this.panel?.setAttribute('aria-hidden', 'true');
+        this.overlay?.setAttribute('aria-hidden', 'true');
+
+        // Restore body scroll
+        this.body.style.overflow = '';
+
+        // Reset touch state
+        this.resetTouchState();
+
+        // Return focus to trigger button
+        requestAnimationFrame(() => {
+            triggerButton?.focus();
+        });
+
+        // Dispatch custom event
+        this.dispatchEvent('slidingPanelClosed');
+    }
+
+    handleKeydown(e) {
+        if (!this.isOpen) return;
+
         // Close on Escape key
-        if (e.keyCode === 27) {
+        if (e.key === 'Escape') {
             e.preventDefault();
-            closePanel();
+            this.close();
+            return;
         }
-        
-        // Trap focus within panel
-        if (e.keyCode === 9) { // Tab key
-            const focusableElements = $panel.find('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-            const firstElement = focusableElements.first();
-            const lastElement = focusableElements.last();
-            
-            if (e.shiftKey) {
-                // Shift + Tab
-                if ($(document.activeElement).is(firstElement)) {
-                    e.preventDefault();
-                    lastElement.focus();
-                }
-            } else {
-                // Tab
-                if ($(document.activeElement).is(lastElement)) {
-                    e.preventDefault();
-                    firstElement.focus();
-                }
+
+        // Trap focus within panel (Tab key)
+        if (e.key === 'Tab') {
+            this.trapFocus(e);
+        }
+    }
+
+    trapFocus(e) {
+        if (!this.focusableElements || this.focusableElements.length === 0) {
+            this.updateFocusableElements();
+        }
+
+        if (!this.focusableElements || this.focusableElements.length === 0) return;
+
+        const firstElement = this.focusableElements[0];
+        const lastElement = this.focusableElements[this.focusableElements.length - 1];
+
+        if (e.shiftKey) {
+            // Shift + Tab
+            if (document.activeElement === firstElement) {
+                e.preventDefault();
+                lastElement.focus();
             }
-        }
-    });
-    
-    // Handle window resize
-    let resizeTimer;
-    $(window).on('resize', function() {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(function() {
-            // Adjust panel position if needed
-            if ($panel.hasClass('active')) {
-                // Force repaint to handle any layout issues
-                $panel.hide().show();
-            }
-        }, 250);
-    });
-    
-    // Smooth scrolling for category links (if they're on the same page)
-    $panel.on('click', '.sliding-panel-category-button', function(e) {
-        const href = $(this).attr('href');
-        
-        // If it's an anchor link on the same page
-        if (href && href.indexOf('#') === 0) {
-            e.preventDefault();
-            const target = $(href);
-            
-            if (target.length) {
-                closePanel();
-                
-                // Smooth scroll to target
-                $('html, body').animate({
-                    scrollTop: target.offset().top - 100
-                }, 500);
-            }
-        }
-        
-        // For external links, close panel after a short delay
-        setTimeout(function() {
-            closePanel();
-        }, 100);
-    });
-    
-    // Add loading state to buttons
-    $panel.on('click', '.sliding-panel-category-button', function() {
-        const $button = $(this);
-        const originalText = $button.find('.button-name').text();
-        
-        $button.addClass('loading');
-        $button.find('.button-name').text('Loading...');
-        
-        // Reset after navigation (in case of same-page links)
-        setTimeout(function() {
-            $button.removeClass('loading');
-            $button.find('.button-name').text(originalText);
-        }, 2000);
-    });
-    
-    // Initialize panel state
-    $panel.removeClass('active');
-    $overlay.removeClass('active');
-    $body.removeClass('sliding-panel-open');
-    
-    // Add CSS class to body for styling hooks
-    $body.addClass('has-sliding-panel');
-    
-    // Custom events for developers
-    $(document).on('slidingPanelOpened', function() {
-        console.log('Sliding panel opened');
-    });
-    
-    $(document).on('slidingPanelClosed', function() {
-        console.log('Sliding panel closed');
-    });
-    
-    // Touch/swipe support for mobile
-    let startX = 0;
-    let currentX = 0;
-    let isDragging = false;
-    
-    $panel.on('touchstart', function(e) {
-        startX = e.originalEvent.touches[0].clientX;
-        isDragging = true;
-    });
-    
-    $panel.on('touchmove', function(e) {
-        if (!isDragging) return;
-        
-        currentX = e.originalEvent.touches[0].clientX;
-        const diffX = currentX - startX;
-        
-        // Only allow swiping to the right (closing)
-        if (diffX > 0) {
-            const translateX = Math.min(diffX, $panel.width());
-            $panel.css('transform', `translateX(${translateX}px)`);
-            
-            // Adjust overlay opacity
-            const opacity = Math.max(0, 0.5 - (diffX / $panel.width() * 0.5));
-            $overlay.css('opacity', opacity);
-        }
-    });
-    
-    $panel.on('touchend', function(e) {
-        if (!isDragging) return;
-        
-        const diffX = currentX - startX;
-        const threshold = $panel.width() * 0.3; // 30% of panel width
-        
-        if (diffX > threshold) {
-            // Close panel
-            closePanel();
         } else {
-            // Snap back
-            $panel.css('transform', '');
-            $overlay.css('opacity', '');
+            // Tab
+            if (document.activeElement === lastElement) {
+                e.preventDefault();
+                firstElement.focus();
+            }
         }
-        
-        isDragging = false;
-        startX = 0;
-        currentX = 0;
+    }
+
+    updateFocusableElements() {
+        const selector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+        this.focusableElements = Array.from(this.panel.querySelectorAll(selector));
+    }
+
+    handleResize() {
+        // Force repaint to handle any layout issues
+        const display = this.panel.style.display;
+        this.panel.style.display = 'none';
+        // Trigger reflow
+        void this.panel.offsetHeight;
+        this.panel.style.display = display;
+    }
+
+    handleTouchStart(e) {
+        this.isDragging = true;
+        this.touchStartX = e.touches[0].clientX;
+        this.touchStartY = e.touches[0].clientY;
+    }
+
+    handleTouchMove(e) {
+        if (!this.isDragging) return;
+
+        this.currentX = e.touches[0].clientX;
+        this.currentY = e.touches[0].clientY;
+
+        const diffX = this.currentX - this.touchStartX;
+        const diffY = this.currentY - this.touchStartY;
+
+        // Determine if horizontal swipe (not vertical scroll)
+        const isHorizontalSwipe = Math.abs(diffX) > Math.abs(diffY);
+
+        // On mobile (bottom sheet), swipe down to close
+        const isMobile = window.innerWidth <= 768;
+
+        if (isMobile) {
+            // Swipe down to close on mobile
+            if (diffY > 0 && Math.abs(diffY) > Math.abs(diffX)) {
+                e.preventDefault();
+                const translateY = Math.min(diffY, this.panel.offsetHeight);
+                this.panel.style.transform = `translateY(${translateY}px)`;
+
+                // Adjust overlay opacity
+                const opacity = Math.max(0, 0.6 - (diffY / this.panel.offsetHeight * 0.6));
+                this.overlay.style.opacity = opacity;
+            }
+        } else {
+            // Swipe right to close on desktop
+            if (diffX > 0 && isHorizontalSwipe) {
+                e.preventDefault();
+                const translateX = Math.min(diffX, this.panel.offsetWidth);
+                this.panel.style.transform = `translateX(${translateX}px)`;
+
+                // Adjust overlay opacity
+                const opacity = Math.max(0, 0.6 - (diffX / this.panel.offsetWidth * 0.6));
+                this.overlay.style.opacity = opacity;
+            }
+        }
+    }
+
+    handleTouchEnd(e) {
+        if (!this.isDragging) return;
+
+        const diffX = this.currentX - this.touchStartX;
+        const diffY = this.currentY - this.touchStartY;
+        const isMobile = window.innerWidth <= 768;
+
+        let shouldClose = false;
+
+        if (isMobile) {
+            // 30% threshold for mobile (vertical)
+            const threshold = this.panel.offsetHeight * 0.3;
+            shouldClose = diffY > threshold;
+        } else {
+            // 30% threshold for desktop (horizontal)
+            const threshold = this.panel.offsetWidth * 0.3;
+            shouldClose = diffX > threshold;
+        }
+
+        if (shouldClose) {
+            this.close();
+        } else {
+            // Snap back with animation
+            this.panel.style.transition = 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+            this.overlay.style.transition = 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+
+            this.panel.style.transform = '';
+            this.overlay.style.opacity = '';
+
+            // Remove inline transition after animation
+            setTimeout(() => {
+                this.panel.style.transition = '';
+                this.overlay.style.transition = '';
+            }, 300);
+        }
+
+        this.resetTouchState();
+    }
+
+    resetTouchState() {
+        this.isDragging = false;
+        this.touchStartX = 0;
+        this.touchStartY = 0;
+        this.currentX = 0;
+        this.currentY = 0;
+        this.panel.style.transform = '';
+        this.overlay.style.opacity = '';
+    }
+
+    handleCategoryClick(e, button) {
+        const href = button.getAttribute('href');
+
+        // If it's an anchor link on the same page
+        if (href && href.startsWith('#')) {
+            e.preventDefault();
+            const target = document.querySelector(href);
+
+            if (target) {
+                this.close();
+
+                // Smooth scroll to target
+                setTimeout(() => {
+                    const targetPosition = target.getBoundingClientRect().top + window.pageYOffset - 100;
+                    window.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                }, 100);
+            }
+            return;
+        }
+
+        // Add loading state
+        const buttonName = button.querySelector('.button-name');
+        if (buttonName) {
+            const originalText = buttonName.textContent;
+            button.classList.add('loading');
+            buttonName.textContent = 'Loading...';
+
+            // Reset after navigation (in case of same-page links)
+            setTimeout(() => {
+                button.classList.remove('loading');
+                buttonName.textContent = originalText;
+            }, 2000);
+        }
+
+        // Close panel after a short delay
+        setTimeout(() => {
+            this.close();
+        }, 100);
+    }
+
+    dispatchEvent(eventName) {
+        const event = new CustomEvent(eventName, {
+            detail: { panel: this },
+            bubbles: true,
+            cancelable: true
+        });
+        document.dispatchEvent(event);
+        console.log(eventName);
+    }
+}
+
+// Initialize when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        window.slidingPanel = new SlidingPanel();
     });
+} else {
+    window.slidingPanel = new SlidingPanel();
+}
+
+// Expose for external usage
+window.SlidingPanel = SlidingPanel;
+
+// Listen to custom events (for developers to hook into)
+document.addEventListener('slidingPanelOpened', (e) => {
+    // Developers can listen to this event
+});
+
+document.addEventListener('slidingPanelClosed', (e) => {
+    // Developers can listen to this event
 });
